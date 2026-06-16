@@ -1,0 +1,900 @@
+/* --------------------------------------------------
+   EV Battery Thermal Management Simulator CSS
+   Modern Glassmorphism Design System (Vanilla CSS)
+   -------------------------------------------------- */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* Dynamic Background (Set via JS based on ambient temp) */
+  --ambient-bg-start: #080d1a;
+  --ambient-bg-end: #121829;
+  
+  /* Palette Colors */
+  --color-primary: #00f2fe;
+  --color-primary-glow: rgba(0, 242, 254, 0.4);
+  --color-success: #00e676;
+  --color-warning: #ffb300;
+  --color-danger: #ff1744;
+  --color-danger-dark: #b71c1c;
+  
+  /* Glassmorphism Styles */
+  --glass-bg: rgba(22, 30, 49, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --text-main: #f3f4f6;
+  --text-muted: #9ca3af;
+  
+  /* Dynamic Variables */
+  --wheel-speed: 0s;
+  --slope-angle: 0deg;
+  --wind-opacity: 0;
+  --solar-intensity: 0;
+  --battery-color: #29b6f6;
+  --battery-glow: rgba(41, 182, 246, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Outfit', sans-serif;
+  user-select: none;
+}
+
+body {
+  background: linear-gradient(135deg, var(--ambient-bg-start), var(--ambient-bg-end));
+  color: var(--text-main);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  transition: background 0.8s ease;
+}
+
+/* --------------------------------------------------
+   Dashboard Layout Structure
+   -------------------------------------------------- */
+.app-container {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  position: relative;
+}
+
+/* Main Center Visualization Area */
+.main-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* --------------------------------------------------
+   Side Panels
+   -------------------------------------------------- */
+
+/* Left Sidebar (Input Panel) */
+.input-panel {
+  width: 380px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), margin-left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+  position: relative;
+}
+
+.input-panel.collapsed {
+  transform: translateX(-100%);
+  margin-right: -380px;
+}
+
+.panel-header {
+  padding: 20px;
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel-header h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: linear-gradient(to right, var(--color-primary), #4facfe);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.panel-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  transition: all 0.3s;
+}
+
+.panel-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-primary);
+}
+
+.input-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* Accordion Styling */
+.accordion-item {
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.accordion-header {
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background 0.3s;
+  color: var(--color-primary);
+}
+
+.accordion-header:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.accordion-header::after {
+  content: '▼';
+  font-size: 0.75rem;
+  transition: transform 0.3s;
+  color: var(--text-muted);
+}
+
+.accordion-item.active .accordion-header::after {
+  transform: rotate(180deg);
+}
+
+.accordion-body {
+  padding: 0 16px;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1), padding 0.4s;
+}
+
+.accordion-item.active .accordion-body {
+  padding: 16px;
+  max-height: 800px;
+}
+
+/* Form Controls */
+.control-group {
+  margin-bottom: 16px;
+}
+
+.control-group:last-child {
+  margin-bottom: 0;
+}
+
+.control-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.control-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.control-val-display {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: rgba(0, 242, 254, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.slider-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 8px var(--color-primary);
+  transition: transform 0.1s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+/* Number Input Sync Box */
+.num-input {
+  width: 70px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: right;
+  outline: none;
+}
+
+.num-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 5px var(--color-primary-glow);
+}
+
+/* Select & Radio button customization */
+select.custom-select {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  outline: none;
+  cursor: pointer;
+}
+
+select.custom-select:focus {
+  border-color: var(--color-primary);
+}
+
+.segmented-control {
+  display: flex;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  padding: 3px;
+  border: 1px solid var(--glass-border);
+}
+
+.segmented-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.segmented-btn.active {
+  background: var(--color-primary);
+  color: #080d1a;
+  font-weight: 600;
+  box-shadow: 0 0 6px var(--color-primary-glow);
+}
+
+/* --------------------------------------------------
+   Floating Panels & Overlays
+   -------------------------------------------------- */
+
+/* Toggle buttons for collapsed panels */
+.floating-trigger {
+  position: absolute;
+  top: 20px;
+  z-index: 9;
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--glass-shadow);
+  transition: all 0.3s;
+}
+
+.floating-trigger:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: scale(1.05);
+}
+
+#left-panel-trigger {
+  left: 20px;
+}
+
+#right-panel-trigger {
+  right: 20px;
+}
+
+/* Left Top Status Panel */
+.status-panel {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 320px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  box-shadow: var(--glass-shadow);
+  z-index: 5;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+/* Adjust top panel offset if input panel is open */
+.app-container:not(.left-collapsed) .status-panel {
+  left: 400px;
+}
+
+.status-header {
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.status-body {
+  padding: 16px;
+  transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 400px;
+}
+
+.status-panel.collapsed .status-body {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.status-item:last-child {
+  margin-bottom: 0;
+}
+
+.status-label {
+  color: var(--text-muted);
+}
+
+.status-value {
+  font-weight: 600;
+}
+
+.danger-badge {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.badge-normal {
+  background: rgba(0, 230, 118, 0.15);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+}
+.badge-caution {
+  background: rgba(255, 241, 118, 0.15);
+  color: #fff176;
+  border: 1px solid #fff176;
+}
+.badge-warning {
+  background: rgba(255, 167, 38, 0.15);
+  color: #ffa726;
+  border: 1px solid #ffa726;
+}
+.badge-danger {
+  background: rgba(239, 83, 80, 0.15);
+  color: #ef5350;
+  border: 1px solid #ef5350;
+}
+.badge-thermal {
+  background: rgba(183, 28, 28, 0.25);
+  color: #ff5252;
+  border: 1px solid #ff5252;
+  animation: pulse-border 1s infinite alternate;
+}
+
+@keyframes pulse-border {
+  from { border-color: rgba(255, 82, 82, 0.4); }
+  to { border-color: rgba(255, 82, 82, 1); box-shadow: 0 0 10px rgba(255, 82, 82, 0.5); }
+}
+
+/* --------------------------------------------------
+   Central Visualization Panel
+   -------------------------------------------------- */
+.visualization-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  padding: 60px 40px;
+}
+
+/* Road & Car 기울기 조절을 위한 Wrapper */
+.simulation-stage {
+  width: 100%;
+  max-width: 800px;
+  position: relative;
+  transition: transform 0.4s ease;
+  transform: rotate(var(--slope-angle));
+}
+
+/* EV Profile & Overlay Elements */
+.ev-visualizer {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  margin-bottom: -1px; /* Align perfectly with road */
+}
+
+.car-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wheel {
+  transform-origin: center;
+  animation: spin var(--wheel-speed) linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Battery cells grid inside SVG container */
+.battery-pack-rect {
+  fill: var(--battery-color);
+  filter: drop-shadow(0 0 8px var(--battery-glow));
+  transition: fill 0.8s ease, filter 0.8s ease;
+}
+
+/* Environment Effects */
+.env-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Floating Wind Particles Canvas */
+.wind-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: var(--wind-opacity);
+  transition: opacity 0.5s ease;
+}
+
+/* Sun Icon overlay */
+.sun-container {
+  position: absolute;
+  top: 80px;
+  right: 80px;
+  width: 80px;
+  height: 80px;
+  opacity: var(--solar-intensity);
+  transition: opacity 0.5s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sun-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 15px rgba(255, 167, 38, 0.8));
+  animation: rotate-sun 20s linear infinite;
+}
+
+@keyframes rotate-sun {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Warning Overlays */
+.warning-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.warning-icon-overlay {
+  width: 60px;
+  height: 60px;
+  display: none;
+  filter: drop-shadow(0 0 10px var(--color-danger));
+}
+
+.warning-icon-overlay.blinking {
+  display: block;
+  animation: blink 0.8s infinite alternate;
+}
+
+@keyframes blink {
+  from { opacity: 0.2; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1.1); }
+}
+
+/* Extreme thermal runaway screen overlay pulse */
+.screen-pulse-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 0, 0, 0.08);
+  box-shadow: inset 0 0 100px rgba(255, 0, 0, 0.4);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: 2;
+}
+
+.screen-pulse-overlay.active {
+  animation: pulse-screen 1.5s infinite ease-in-out;
+}
+
+@keyframes pulse-screen {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Road Styling */
+.road-container {
+  width: 120%;
+  margin-left: -10%;
+  height: 12px;
+  background: linear-gradient(to right, transparent 5%, rgba(255, 255, 255, 0.3) 15%, rgba(255, 255, 255, 0.3) 85%, transparent 95%);
+  border-top: 1px dashed rgba(255, 255, 255, 0.15);
+  position: relative;
+}
+
+.road-dashes {
+  width: 100%;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--text-muted) 0px, var(--text-muted) 30px, transparent 30px, transparent 60px);
+  margin-top: 4px;
+  opacity: 0.6;
+}
+
+/* Central Info HUD */
+.hud-panel {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(11, 15, 25, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  padding: 10px 20px;
+  display: flex;
+  gap: 20px;
+  box-shadow: var(--glass-shadow);
+  pointer-events: none;
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hud-stat-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.hud-stat-val {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+/* --------------------------------------------------
+   Simulation Controls
+   -------------------------------------------------- */
+.control-bar {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: auto;
+  margin-bottom: 20px;
+  box-shadow: var(--glass-shadow);
+  z-index: 5;
+  width: 90%;
+  max-width: 700px;
+}
+
+.sim-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.sim-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--color-primary);
+}
+
+.sim-btn.primary {
+  background: var(--color-primary);
+  color: #080d1a;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary-glow);
+}
+
+.sim-btn.primary:hover {
+  background: #00d4ff;
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.6);
+}
+
+.sim-time-display {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  min-width: 100px;
+  text-align: center;
+}
+
+.sim-speed-slider {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sim-speed-slider span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------
+   Right Drawer (Graph Panel)
+   -------------------------------------------------- */
+.graph-panel {
+  width: 480px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-left: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+}
+
+.graph-panel.collapsed {
+  transform: translateX(100%);
+}
+
+.graph-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.chart-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 16px;
+  position: relative;
+}
+
+.chart-card h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--text-main);
+  border-left: 3px solid var(--color-primary);
+  padding-left: 8px;
+}
+
+.chart-wrapper {
+  position: relative;
+  width: 100%;
+  height: 200px;
+}
+
+/* --------------------------------------------------
+   Bottom Drawer (Formulas & Explanation Guide)
+   -------------------------------------------------- */
+.formulas-panel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 250px;
+  background: rgba(11, 15, 25, 0.95);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.formulas-panel.collapsed {
+  transform: translateY(calc(100% - 40px));
+}
+
+.formulas-header {
+  height: 40px;
+  padding: 0 20px;
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.formulas-header h2 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.formulas-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.formula-card {
+  background: rgba(255, 255, 255, 0.01);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.formula-card h4 {
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  color: var(--color-primary);
+}
+
+.formula-text {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 6px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.formula-eval {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.highlight-var {
+  color: #fff176;
+  font-weight: 600;
+}
+
+/* Adjust layout bottom margin for formulas tab */
+.app-container:not(.formulas-collapsed) .visualization-container {
+  padding-bottom: 270px;
+}
+
+/* --------------------------------------------------
+   General Helper Styles
+   -------------------------------------------------- */
+.text-danger { color: var(--color-danger); }
+.text-warning { color: var(--color-warning); }
+.text-success { color: var(--color-success); }
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

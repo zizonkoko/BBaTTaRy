@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EV Battery Thermal Management Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js CDN for interactive visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div class="app-container" id="app">
+    
+    <!-- 1. 좌측 입력 패널 (Collapsible) -->
+    <aside class="input-panel" id="input-panel">
+      <div class="panel-header">
+        <h1>EV Thermal Sim</h1>
+        <button class="panel-toggle-btn" id="toggle-input-btn">접기 ◀</button>
+      </div>
+      
+      <div class="input-content">
+        
+        <!-- Section A: 배터리 설정 -->
+        <div class="accordion-item active">
+          <div class="accordion-header">배터리 설정</div>
+          <div class="accordion-body">
+            
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">배터리 구조</span>
+              </div>
+              <div class="segmented-control" id="battery-structure">
+                <button class="segmented-btn" data-val="cylindrical">원통형</button>
+                <button class="segmented-btn" data-val="prismatic">각형</button>
+                <button class="segmented-btn active" data-val="pouch">파우치</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">셀 종류</span>
+              </div>
+              <div class="segmented-control" id="cell-type">
+                <button class="segmented-btn" data-val="18650">18650</button>
+                <button class="segmented-btn" data-val="21700">21700</button>
+                <button class="segmented-btn active" data-val="4680">4680</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">배터리 용량</span>
+                <span class="control-val-display" id="capacity-val">77 kWh</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-capacity" min="40" max="150" step="1" value="77">
+                <input type="number" id="num-capacity" class="num-input" min="40" max="150" value="77">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">배터리 전압</span>
+                <span class="control-val-display" id="voltage-val">400 V</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-voltage" min="300" max="900" step="10" value="400">
+                <input type="number" id="num-voltage" class="num-input" min="300" max="900" value="400">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">SOC (충전 상태)</span>
+                <span class="control-val-display" id="soc-val">50 %</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-soc" min="0" max="100" step="1" value="50">
+                <input type="number" id="num-soc" class="num-input" min="0" max="100" value="50">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">SOH (노화 상태)</span>
+                <span class="control-val-display" id="soh-val">100 %</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-soh" min="50" max="100" step="1" value="100">
+                <input type="number" id="num-soh" class="num-input" min="50" max="100" value="100">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">배터리 질량</span>
+                <span class="control-val-display" id="mass-val">450 kg</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-mass" min="200" max="800" step="10" value="450">
+                <input type="number" id="num-mass" class="num-input" min="200" max="800" value="450">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">셀 배열 밀도</span>
+              </div>
+              <div class="segmented-control" id="cell-density">
+                <button class="segmented-btn" data-val="low">낮음</button>
+                <button class="segmented-btn active" data-val="medium">보통</button>
+                <button class="segmented-btn" data-val="high">높음</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section B: 차량 설정 -->
+        <div class="accordion-item">
+          <div class="accordion-header">차량 설정</div>
+          <div class="accordion-body">
+            
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">차량 질량</span>
+                <span class="control-val-display" id="vmass-val">1800 kg</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-vmass" min="1000" max="3500" step="50" value="1800">
+                <input type="number" id="num-vmass" class="num-input" min="1000" max="3500" value="1800">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">주행 속도</span>
+                <span class="control-val-display" id="speed-val">80 km/h</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-speed" min="0" max="200" step="5" value="80">
+                <input type="number" id="num-speed" class="num-input" min="0" max="200" value="80">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">가속도</span>
+                <span class="control-val-display" id="accel-val">0 m/s²</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-accel" min="0" max="5" step="0.1" value="0">
+                <input type="number" id="num-accel" class="num-input" min="0" max="5" step="0.1" value="0">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">도로 경사각</span>
+                <span class="control-val-display" id="slope-val">0 °</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-slope" min="-15" max="15" step="1" value="0">
+                <input type="number" id="num-slope" class="num-input" min="-15" max="15" value="0">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">목표 주행시간</span>
+                <span class="control-val-display" id="duration-val">1 시간</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-duration" min="1" max="600" step="5" value="60">
+                <input type="number" id="num-duration" class="num-input" min="1" max="600" value="60">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">공기저항계수 (Cd)</span>
+                <span class="control-val-display" id="cd-val">0.26</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-cd" min="0.20" max="0.40" step="0.01" value="0.26">
+                <input type="number" id="num-cd" class="num-input" min="0.2" max="0.4" step="0.01" value="0.26">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">구름저항계수 (Crr)</span>
+                <span class="control-val-display" id="crr-val">0.010</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-crr" min="0.005" max="0.02" step="0.001" value="0.01">
+                <input type="number" id="num-crr" class="num-input" min="0.005" max="0.02" step="0.001" value="0.01">
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section C: 환경 설정 -->
+        <div class="accordion-item">
+          <div class="accordion-header">환경 설정</div>
+          <div class="accordion-body">
+            
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">외기 온도</span>
+                <span class="control-val-display" id="ambient-val">25 °C</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-ambient" min="-20" max="50" step="1" value="25">
+                <input type="number" id="num-ambient" class="num-input" min="-20" max="50" value="25">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">풍속</span>
+                <span class="control-val-display" id="wind-val">5 m/s</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-wind" min="0" max="20" step="1" value="5">
+                <input type="number" id="num-wind" class="num-input" min="0" max="20" value="5">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">태양 복사량</span>
+                <span class="control-val-display" id="solar-val">200 W/m²</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-solar" min="0" max="1000" step="50" value="200">
+                <input type="number" id="num-solar" class="num-input" min="0" max="1000" value="200">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">대기 습도</span>
+                <span class="control-val-display" id="humidity-val">50 %</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-humidity" min="0" max="100" step="5" value="50">
+                <input type="number" id="num-humidity" class="num-input" min="0" max="100" value="50">
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section D: 냉각 시스템 설정 -->
+        <div class="accordion-item">
+          <div class="accordion-header">냉각 시스템 설정</div>
+          <div class="accordion-body">
+            
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">냉각 방식</span>
+              </div>
+              <div class="segmented-control" id="cooling-method">
+                <button class="segmented-btn" data-val="air">공랭</button>
+                <button class="segmented-btn active" data-val="water">수랭</button>
+                <button class="segmented-btn" data-val="refrigerant">냉매 직접</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">냉각판 면적</span>
+                <span class="control-val-display" id="plate-area-val">2.0 ㎡</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-plate-area" min="0.5" max="5.0" step="0.1" value="2.0">
+                <input type="number" id="num-plate-area" class="num-input" min="0.5" max="5" step="0.1" value="2.0">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">냉각수 유량</span>
+                <span class="control-val-display" id="flow-rate-val">8 L/min</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-flow-rate" min="0" max="20" step="0.5" value="8">
+                <input type="number" id="num-flow-rate" class="num-input" min="0" max="20" step="0.5" value="8">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">냉각수 설정 온도</span>
+                <span class="control-val-display" id="coolant-temp-val">20 °C</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="param-coolant-temp" min="0" max="40" step="1" value="20">
+                <input type="number" id="num-coolant-temp" class="num-input" min="0" max="40" value="20">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label">라디에이터 크기</span>
+              </div>
+              <div class="segmented-control" id="radiator-size">
+                <button class="segmented-btn" data-val="small">소형</button>
+                <button class="segmented-btn active" data-val="medium">중형</button>
+                <button class="segmented-btn" data-val="large">대형</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Floating Trigger for Left Input Panel -->
+    <button class="floating-trigger" id="left-panel-trigger" style="display: none;">▶</button>
+
+    <!-- 2. 중앙 시각화 영역 & 시뮬레이션 상태/조절부 -->
+    <main class="main-view">
+      
+      <!-- 2A. 좌측 상단 상태 패널 (Collapsible) -->
+      <section class="status-panel" id="status-panel">
+        <div class="status-header" id="toggle-status-btn">
+          <span>실시간 시뮬레이션 요약</span>
+          <span id="status-arrow">▲</span>
+        </div>
+        <div class="status-body">
+          <div class="status-item">
+            <span class="status-label">배터리 온도</span>
+            <span class="status-value text-primary" id="status-temp">25.0 °C</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">총 발열량 (Q_gen)</span>
+            <span class="status-value" id="status-q-gen">0 W</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">제거 열량 (Q_removed)</span>
+            <span class="status-value" id="status-q-removed">0 W</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">순열량 (Q_net)</span>
+            <span class="status-value" id="status-q-net">0 W</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">예상 안전 주행시간</span>
+            <span class="status-value text-success" id="status-safe-time">무제한</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">최대 안전 주행속도</span>
+            <span class="status-value text-success" id="status-safe-speed">120 km/h</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">과열 위험도</span>
+            <span class="danger-badge badge-normal" id="status-risk">정상</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2B. 중앙 차량 시각화 스테이지 -->
+      <div class="visualization-container">
+        
+        <!-- HUD Overlay on top of vehicle -->
+        <div class="hud-panel">
+          <div class="hud-stat">
+            <span class="hud-stat-label">배터리 온도</span>
+            <span class="hud-stat-val" id="hud-temp">25.0°C</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">발열량</span>
+            <span class="hud-stat-val" id="hud-qgen">0W</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">냉각량</span>
+            <span class="hud-stat-val" id="hud-qrem">0W</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">순열량</span>
+            <span class="hud-stat-val" id="hud-qnet">0W</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">냉각 방식</span>
+            <span class="hud-stat-val" id="hud-cooling" style="color: var(--color-success);">수랭</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-stat-label">위험도</span>
+            <span class="hud-stat-val" id="hud-risk" style="color: var(--color-success);">정상</span>
+          </div>
+        </div>
+
+        <div class="simulation-stage" id="stage">
+          
+          <!-- Sun Icon Overlay (opacity controlled by Solar Radiation) -->
+          <div class="sun-container" id="sun-overlay">
+            <svg class="sun-svg" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="20" fill="#ffa726"/>
+              <path d="M 50 10 L 50 22 M 50 78 L 50 90 M 10 50 L 22 50 M 78 50 L 90 50 M 22 22 L 30 30 M 70 70 L 78 78 M 22 70 L 30 60 M 70 22 L 60 30" stroke="#ffb300" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <!-- Wind Effect Canvas -->
+          <canvas class="wind-canvas" id="wind-canvas"></canvas>
+
+          <!-- Blinking Warning Icon Overlay -->
+          <div class="warning-overlay">
+            <svg class="warning-icon-overlay" id="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="#ff1744" fill="rgba(255,23,68,0.2)"/>
+              <line x1="12" y1="9" x2="12" y2="13" stroke="#ff1744"/>
+              <line x1="12" y1="17" x2="12.01" y2="17" stroke="#ff1744"/>
+            </svg>
+          </div>
+
+          <!-- EV profile view SVG -->
+          <div class="ev-visualizer">
+            <svg class="car-svg" viewBox="0 0 800 280">
+              <!-- Definitions for gradients/glow -->
+              <defs>
+                <linearGradient id="body-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="rgba(0, 242, 254, 0.15)"/>
+                  <stop offset="100%" stop-color="rgba(0, 242, 254, 0.02)"/>
+                </linearGradient>
+                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="6" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
+              
+              <!-- Road Line underneath the car -->
+              <line x1="0" y1="255" x2="800" y2="255" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+
+              <!-- EV Chassis Body Wireframe -->
+              <path d="M 80 230 
+                       C 80 200, 120 185, 150 180 
+                       C 200 170, 260 110, 360 100 
+                       C 420 95, 540 95, 620 120 
+                       C 670 135, 700 170, 720 200 
+                       C 730 215, 735 230, 715 230 
+                       L 670 230 
+                       C 665 190, 605 190, 600 230 
+                       L 230 230 
+                       C 225 190, 165 190, 160 230 
+                       Z" 
+                    fill="url(#body-gradient)" stroke="rgba(0, 242, 254, 0.4)" stroke-width="2.5" stroke-linejoin="round"/>
+
+              <!-- Windows -->
+              <path d="M 355 110 L 515 110 C 530 110, 580 125, 595 140 L 545 140 C 535 140, 520 140, 500 140 L 320 140 Z" fill="rgba(255, 255, 255, 0.08)" stroke="rgba(255, 255, 255, 0.2)" stroke-width="1.5"/>
+
+              <!-- Battery Pack Shell (Bottom Frame) -->
+              <rect x="250" y="215" width="330" height="22" rx="4" fill="rgba(0,0,0,0.6)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+              
+              <!-- Battery Grid Cells (Dynamically Colored via JS inline styles) -->
+              <!-- Columns of cells (15 cells block) to represent battery module cells -->
+              <g id="battery-cells">
+                <rect class="battery-pack-rect" x="255" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="277" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="299" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="321" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="343" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="365" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="387" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="409" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="431" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="453" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="475" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="497" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="519" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="541" y="218" width="18" height="16" rx="2"/>
+                <rect class="battery-pack-rect" x="563" y="218" width="18" height="16" rx="2"/>
+              </g>
+
+              <!-- Dynamic Cooling Flow Loop overlays (Visibilities controlled by JS) -->
+              <!-- 1) Air cooling flow lines -->
+              <g id="coolant-flow-air" style="display: none;">
+                <path d="M 230 220 L 600 220" stroke="#81d4fa" stroke-width="2" stroke-dasharray="8 6" stroke-linecap="round" fill="none">
+                  <animate attributeName="stroke-dashoffset" values="100;0" dur="2s" repeatCount="indefinite" />
+                </path>
+              </g>
+
+              <!-- 2) Water cooling loops (Serpentine flow) -->
+              <g id="coolant-flow-water" style="display: none;">
+                <path d="M 250 231 H 580 M 580 234 H 250" stroke="#00b0ff" stroke-width="2" stroke-dasharray="10 10" fill="none">
+                  <animate attributeName="stroke-dashoffset" values="200;0" dur="2.5s" repeatCount="indefinite" />
+                </path>
+              </g>
+
+              <!-- 3) Refrigerant loop (high speed cyan) -->
+              <g id="coolant-flow-refrigerant" style="display: none;">
+                <path d="M 250 231 H 580 M 580 234 H 250" stroke="#00f2fe" stroke-width="2.5" stroke-dasharray="6 4" fill="none" filter="url(#glow)">
+                  <animate attributeName="stroke-dashoffset" values="100;0" dur="0.8s" repeatCount="indefinite" />
+                </path>
+              </g>
+
+              <!-- Rear Wheel -->
+              <g class="wheel" id="rear-wheel" style="transform-origin: 195px 230px;">
+                <circle cx="195" cy="230" r="32" fill="#0b0f19" stroke="rgba(255,255,255,0.4)" stroke-width="4"/>
+                <circle cx="195" cy="230" r="18" fill="rgba(0, 242, 254, 0.1)" stroke="rgba(0, 242, 254, 0.4)" stroke-width="2"/>
+                <!-- Spokes -->
+                <line x1="195" y1="198" x2="195" y2="262" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                <line x1="163" y1="230" x2="227" y2="230" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                <line x1="172" y1="207" x2="218" y2="253" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                <line x1="172" y1="253" x2="218" y2="207" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+              </g>
+
+              <!-- Front Wheel -->
+              <g class="wheel" id="front-wheel" style="transform-origin: 635px 230px;">
+                <circle cx="635" cy="230" r="32" fill="#0b0f19" stroke="rgba(255,255,255,0.4)" stroke-width="4"/>
+                <circle cx="635" cy="230" r="18" fill="rgba(0, 242, 254, 0.1)" stroke="rgba(0, 242, 254, 0.4)" stroke-width="2"/>
+                <!-- Spokes -->
+                <line x1="635" y1="198" x2="635" y2="262" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                <line x1="603" y1="230" x2="667" y2="230" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                <line x1="612" y1="207" x2="658" y2="253" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                <line x1="612" y1="253" x2="658" y2="207" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Road & Slope Lines -->
+          <div class="road-container">
+            <div class="road-dashes"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Extra Overlay: Fullscreen Warning Pulse -->
+      <div class="screen-pulse-overlay" id="screen-pulse"></div>
+
+      <!-- 2C. 하단 시뮬레이션 제어 툴바 -->
+      <div class="control-bar">
+        <button class="sim-btn primary" id="sim-play-btn">▶ 주행 시작</button>
+        <button class="sim-btn" id="sim-step-btn">1초 진행</button>
+        <button class="sim-btn" id="sim-reset-btn">초기화</button>
+        
+        <div class="sim-time-display" id="sim-time">00:00:00</div>
+        
+        <div class="sim-speed-slider">
+          <span>시뮬레이션 속도:</span>
+          <input type="range" id="sim-speed" min="1" max="5" step="1" value="2">
+          <span id="sim-speed-txt">10배속</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. 우측 그래프 패널 (Collapsible Drawer) -->
+    <aside class="graph-panel collapsed" id="graph-panel">
+      <div class="panel-header">
+        <h1>분석 그래프</h1>
+        <button class="panel-toggle-btn" id="toggle-graph-btn">그래프 보기 ◀</button>
+      </div>
+      <div class="graph-content">
+        <!-- 6개 차트 카드 배치 -->
+        <div class="chart-card">
+          <h3>시간 - 배터리 온도</h3>
+          <div class="chart-wrapper"><canvas id="chart-temp-time"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>시간 - 발열량 (Q_gen)</h3>
+          <div class="chart-wrapper"><canvas id="chart-qgen-time"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>시간 - 냉각량 (Q_removed)</h3>
+          <div class="chart-wrapper"><canvas id="chart-qrem-time"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>속도 - 배터리 평형 온도 (Steady State)</h3>
+          <div class="chart-wrapper"><canvas id="chart-temp-speed"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>외기온도 - 배터리 평형 온도 (Steady State)</h3>
+          <div class="chart-wrapper"><canvas id="chart-temp-ambient"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>냉각방식별 제거량 성능 비교 (현 조건 기준)</h3>
+          <div class="chart-wrapper"><canvas id="chart-cooling-compare"></canvas></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Floating Trigger for Right Graph Panel -->
+    <button class="floating-trigger" id="right-panel-trigger">◀</button>
+
+    <!-- 4. 하단 공식 및 계산 단계 설명 영역 (Collapsible Sheet) -->
+    <section class="formulas-panel collapsed" id="formulas-panel">
+      <div class="formulas-header" id="toggle-formulas-btn">
+        <h2>공학 탐구 공식 및 계산 단계 설명</h2>
+        <span id="formulas-arrow">▲</span>
+      </div>
+      <div class="formulas-content">
+        
+        <div class="formula-card">
+          <h4>1. 차량의 총 주행 저항 및 요구 전력</h4>
+          <div class="formula-text">F_total = F_drag + F_roll + F_grade + F_accel</div>
+          <div class="formula-eval" id="f-total-eval">
+            F_drag = <span class="highlight-var" id="eval-fdrag">0 N</span>, 
+            F_roll = <span class="highlight-var" id="eval-froll">0 N</span><br>
+            F_grade = <span class="highlight-var" id="eval-fgrade">0 N</span>, 
+            F_accel = <span class="highlight-var" id="eval-faccel">0 N</span><br>
+            요구 구동전력 P_total = P_drive + 1000W = <span class="highlight-var" id="eval-ptotal">0 W</span>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <h4>2. 배터리 전류 및 유효 내부저항</h4>
+          <div class="formula-text">I = P_total / V_battery &amp; R_eff = R_int * (보정계수)</div>
+          <div class="formula-eval" id="battery-current-eval">
+            전류 I = <span class="highlight-var" id="eval-current">0.0 A</span> (V_bat: <span id="eval-vbat">400V</span>)<br>
+            R_eff = 0.005Ω * <span class="highlight-var" id="eval-factors">1.0</span> (SOH, SOC, 밀도, 구조 보정)<br>
+            = <span class="highlight-var" id="eval-reff">0.0050 Ω</span>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <h4>3. 배터리 발열 및 태양복사</h4>
+          <div class="formula-text">Q_generated = I² * R_eff + Q_solar</div>
+          <div class="formula-eval" id="battery-heat-eval">
+            배터리 내부발열 Q_gen = <span class="highlight-var" id="eval-qgen-val">0 W</span><br>
+            태양복사열 Q_solar = Rad * 2㎡ * 0.7 = <span class="highlight-var" id="eval-qsolar-val">0 W</span><br>
+            총 열 발생량 Q_gen = <span class="highlight-var" id="eval-qtotal-val">0 W</span>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <h4>4. 냉각 시스템 열제거 및 효율 한계</h4>
+          <div class="formula-text">Q_removed = Q_air + min(Q_conv, Q_flow)</div>
+          <div class="formula-eval" id="cooling-eval">
+            자연공랭 Q_air = <span class="highlight-var" id="eval-qair">0 W</span> (h_eff: <span id="eval-heff">20</span>)<br>
+            액티브 냉각 Q_coolant = <span class="highlight-var" id="eval-qcoolant">0 W</span> (대류한계: <span id="eval-qconv">0W</span>, 유량한계: <span id="eval-qflow">0W</span>)<br>
+            라디에이터 제한온도 상승량: +<span class="highlight-var" id="eval-radrise">0.0°C</span>
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <h4>5. 리튬이온 배터리 온도 상승률 (Lumped model)</h4>
+          <div class="formula-text">dT/dt = (Q_generated - Q_removed) / (m * Cp)</div>
+          <div class="formula-eval" id="temp-update-eval">
+            순열량 Q_net = <span class="highlight-var" id="eval-qnet">0 W</span> (질량: <span id="eval-mass">450kg</span>)<br>
+            온도 변화율 dT/dt = <span class="highlight-var" id="eval-dtdt">0.000 °C/s</span><br>
+            (배터리 열용량 Cp = 1000 J/kg·K)
+          </div>
+        </div>
+
+        <div class="formula-card">
+          <h4>6. 한계 분석 및 안전 계수 도출</h4>
+          <div class="formula-text">Q_generated &lt; Q_removed 시 열적 안전</div>
+          <div class="formula-eval" id="safety-eval">
+            안전 주행시간: <span class="highlight-var" id="eval-safetime">무제한</span> (분석식 풀이)<br>
+            안전 주행속도: <span class="highlight-var" id="eval-safespeed">0 km/h</span> (이진탐색 풀이)<br>
+            현재 열상태: <span class="highlight-var text-success" id="eval-safestatus">안전</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
